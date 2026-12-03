@@ -167,8 +167,8 @@ admin user (`k3s_admin_user` in `group_vars/all.yml`) can read it. Never copy it
 ## Adding a worker node
 
 The steps below add a third worker, `k8s03` at `192.168.0.113`, as the example. Use your own name and address. The
-steps 3 to 5 (host key, key copy, Python, `base.yml` + `k3s.yml`) were done on the homelab and `k8s03` joined
-`Ready`; monitoring and pipeline access (6) have not been confirmed on a new node yet.
+every step was done on the homelab with `k8s03`: it joined `Ready`, and `monitoring.yml` and
+`automation-access.yml` finished with `failed=0` on all VMs.
 
 **1. Prepare the VM** the same way as k8s01 and k8s02 ([BOOTSTRAP.md](BOOTSTRAP.md)): Debian 13.8 with only "SSH server"
 and "standard system utilities", a static address, and your admin user with sudo.
