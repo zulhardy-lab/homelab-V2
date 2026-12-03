@@ -1,8 +1,8 @@
 ---
 # Installs the k3s cluster: master01 = server (control plane, tainted so it runs no app pods),
 # k8s01 / k8s02 = agents (workers: UAT and PRD apps both run on both nodes, separated by namespace).
-# Node names are pinned to the inventory names. Every app runs at least 2 pods, one per worker; spreading is the
-# app's job (podAntiAffinity / topologySpreadConstraints in its manifests, see docs/K3S.md).
+# Node names are pinned to the inventory names. Every app runs at least 2 pods; spreading them across workers is
+# optional and the app's job (podAntiAffinity / topologySpreadConstraints in its manifests, see docs/K3S.md).
 # Downloads the pinned k3s binary straight from the GitHub release and verifies its checksum.
 # Does NOT use the get.k3s.io install script (unpinned remote script).
 

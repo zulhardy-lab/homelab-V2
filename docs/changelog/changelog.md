@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- App pod rule relaxed: each app needs a minimum of 2 pods, no longer "one on each node". Spreading across workers
+  is optional and set in the app's manifests. Updated `AGENTS.md`, `README.md`, `docs/K3S.md` and the `k3s.yml` header.
+
 ### Added
 
 - Dashboard **Topology** view: home network, Traefik, applications and pods grouped by node, from kube-state-metrics
