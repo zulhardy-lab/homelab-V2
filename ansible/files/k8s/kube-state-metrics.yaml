@@ -3,6 +3,8 @@
 #   - only the resources the dashboard needs (--resources), and list/watch on exactly those: no Secrets, ConfigMaps
 #     or RBAC objects
 #   - the image pinned by digest, resource requests and limits
+#   - 2 replicas, one per worker (topologySpreadConstraints), so shutting down one worker does not stop the cluster
+#     figures. They are not sharded: both serve the same data, and Prometheus reaches either through the Service
 #   - a fixed ClusterIP (from the range Kubernetes keeps for static addresses), so Prometheus on master01 can reach it
 #     without opening a port on the home network. Keep it in step with kube_state_metrics_address in group_vars.
 apiVersion: v1
@@ -51,7 +53,7 @@ metadata:
   labels:
     app.kubernetes.io/name: kube-state-metrics
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app.kubernetes.io/name: kube-state-metrics
@@ -60,6 +62,18 @@ spec:
       labels:
         app.kubernetes.io/name: kube-state-metrics
     spec:
+      # One replica on each worker. nodeTaintsPolicy: Honor leaves out master01 (tainted) and a down worker;
+      # matchLabelKeys counts only the pods of the current rollout (same reason as the apps, docs/K3S.md).
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys:
+            - pod-template-hash
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: kube-state-metrics
       serviceAccountName: kube-state-metrics
       automountServiceAccountToken: true
       nodeSelector:

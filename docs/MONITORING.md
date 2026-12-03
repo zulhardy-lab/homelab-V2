@@ -8,7 +8,7 @@ approval.
 |---|---|---|---|
 | node_exporter | master01, k8s01, k8s02 | `<VM address>:9100` | Reports the VM's CPU, memory and disk |
 | Prometheus | master01 | `127.0.0.1:9090` only | Reads node_exporter every 5 seconds and the rest every 15; keeps 15 days, at most about 4 GB (older data goes first) |
-| kube-state-metrics 2.20.0 | cluster, `kube-system` | `10.43.0.200:8080` (inside the cluster network) | Pods, deployments, autoscalers and Ingresses. May only list and watch those and the nodes |
+| kube-state-metrics 2.20.0 | cluster, `kube-system`, 2 replicas (one per worker) | `10.43.0.200:8080` (inside the cluster network) | Pods, deployments, autoscalers and Ingresses. May only list and watch those and the nodes |
 | `homelab-status` timer | master01 | writes a file for node_exporter | Every 30 seconds: is OpenBao sealed, is the runner service up |
 
 kube-state-metrics' compatibility table lists 2.20.0 against Kubernetes 1.36; this cluster runs 1.37.

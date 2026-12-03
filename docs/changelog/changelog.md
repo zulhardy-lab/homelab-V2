@@ -13,6 +13,12 @@
   `docs/K3S.md`, "When a node goes down".
 - App pod rule relaxed: each app needs a minimum of 2 pods, no longer "one on each node". Spreading across workers
   is optional and set in the app's manifests. Updated `AGENTS.md`, `README.md`, `docs/K3S.md` and the `k3s.yml` header.
+- kube-state-metrics now runs **2 replicas**, one per worker (`kube-state-metrics.yaml`, `topologySpreadConstraints`).
+  **Why:** with one replica, shutting down the worker it ran on stopped all cluster figures (the dashboard showed "No
+  cluster data") until the pod was recreated. **Behavior:** the replicas are not sharded, both serve the same data and
+  Prometheus reaches either through the fixed Service address; if one worker goes down the Service stops using its
+  replica once Kubernetes marks the pod not ready (about 40 s), without waiting for a new pod. **Constraints:** about
+  32 Mi more memory per replica; one more pod on a worker.
 
 ### Added
 
