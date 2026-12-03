@@ -18,6 +18,9 @@ k3s_version: "v1.37.2+k3s1"
 k3s_sha256: "265b3ee6a3198ef14033c63ef46cbb32370d83795199fb6d1b01f21575eddbda"
 k3s_server_ip: "192.168.0.110"
 k3s_admin_user: zulhardy # gets a kubeconfig on master01 (cluster admin)
+# How long a pod stays on a node that stopped answering before it is moved (Kubernetes' default is 300 s). Applies to
+# pods created after the setting changes; a homelab can afford a short wait, a busy cluster usually can't (docs/K3S.md).
+node_failure_toleration_seconds: 30
 
 # OpenBao (secrets vault) on master01, official .deb from the GitHub release, pinned + checksum.
 # Checksum from the release's checksums.txt, and re-computed from the .deb, on 2026-11-26.

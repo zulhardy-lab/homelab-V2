@@ -13,6 +13,7 @@ after it.
 - [Keeping pods spread](#keeping-pods-spread)
 - [The cluster at a glance](#the-cluster-at-a-glance)
 - [How UAT and PRD are kept apart](#how-uat-and-prd-are-kept-apart)
+- [When a node goes down](#when-a-node-goes-down)
 - [Install or update the cluster](#install-or-update-the-cluster)
 - [Check that it works](#check-that-it-works)
 - [Renaming a node](#renaming-a-node)
@@ -116,6 +117,22 @@ kubectl get pods -A -o wide | grep -E 'hpa-demo|dreadnought'
 
 **If a pod is not moved:** the log says why (for example "pod does not fit on any other node"). A pod with no
 spread constraint, or a constraint that is already met, is never moved.
+
+## When a node goes down
+
+If a worker stops answering, Kubernetes first marks it `NotReady` (about 40 seconds), then waits
+`node_failure_toleration_seconds` before it evicts the pods on it and the Deployments recreate them on the other
+nodes. Kubernetes' default wait is 300 seconds; this homelab sets **30** in
+[`group_vars/all.yml`](../ansible/inventory/group_vars/all.yml) (through the API server's
+`default-not-ready-toleration-seconds` and `default-unreachable-toleration-seconds`, written to the server config by
+`k3s.yml`). So expect pods back in about **70 seconds**, not 5 minutes and 40 seconds.
+
+- The setting is added to a pod **when it is created**. Pods that already run keep 300 seconds until they restart
+  (`kubectl rollout restart deploy/<app> -n <namespace>`).
+- Changing it restarts k3s on master01 once. Running pods keep running while it restarts.
+- Short waits suit a homelab. On a busy network a brief outage would move pods that did not need moving. Raise the
+  value if you see that.
+- When the node comes back, pods do not move back on their own ([Keeping pods spread](#keeping-pods-spread)).
 
 ## Install or update the cluster
 

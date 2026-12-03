@@ -67,6 +67,11 @@
           # No app pods on the control plane: apps run on k8s01 / k8s02 only.
           node-taint:
             - "node-role.kubernetes.io/control-plane=true:NoSchedule"
+          # Move pods off a node that stopped answering after this many seconds instead of Kubernetes' 300.
+          # Added to pods when they are created, so pods that already run keep their old value until restarted.
+          kube-apiserver-arg:
+            - "default-not-ready-toleration-seconds={{ node_failure_toleration_seconds }}"
+            - "default-unreachable-toleration-seconds={{ node_failure_toleration_seconds }}"
       notify: Restart k3s
 
     - name: Install k3s server systemd unit
