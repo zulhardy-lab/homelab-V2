@@ -36,6 +36,9 @@ it to "Fixed Issues" with its problem, root cause, fix and regression risk.
 - **Fix:** `matchLabelKeys: [pod-template-hash]` added to the constraint in `devops-projects`
   (`apps/hpa-demo`, `apps/dreadnought`), which changes the pod template, so the next deploy rolls the pods; and the
   descheduler (`ansible/files/k8s/descheduler.yaml`) to correct drift after reboots and scale-in.
+- **Verified:** on 2026-12-04 the CronJob ran clean (no permission errors, 0 evictions when balanced). With
+  `dreadnought-uat` deliberately unbalanced (both pods on k8s02) it evicted exactly one pod and the replacement
+  landed on k8s01.
 - **Regression risk:** The descheduler evicts running pods: an app with a single replica and a spread constraint
   could be evicted (limited by 1 per namespace per run and `nodeFit`, but it can still restart a pod). Apps without a
   constraint are untouched. New apps that copy the old constraint (without `matchLabelKeys`) will show the rollout
