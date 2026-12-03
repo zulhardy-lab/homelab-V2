@@ -9,11 +9,11 @@
 
 ### Added
 
-- `docs/K3S.md`, "Adding a worker node": the steps to add a worker (both inventories, trusting its SSH host key
-  and copying your key, installing Python, `base.yml` + `k3s.yml`, then monitoring and pipeline access), the places
-  that list nodes by name and do not update themselves, and why existing apps do not move to a new node. Documentation
-  only; every step was done on the homelab with `k8s03` (it joined `Ready`; `monitoring.yml` and `automation-access.yml`
-  finished with `failed=0` on all VMs).
+- `docs/AddNodeManual.md`: how a user adds an **extra worker by hand** (local inventory edit, trusting its SSH host
+  key, key copy, installing Python, `base.yml` + `k3s.yml`, optional monitoring), what the pipeline will and won't do
+  for it, why existing apps don't move to it, and troubleshooting. Documentation only: the repository stays
+  master01 + k8s01 + k8s02 and the inventory, dashboard and README are unchanged. Steps 1 to 6 were done on the
+  homelab; removing a node is marked unverified.
 - Descheduler (`ansible/files/k8s/descheduler.yaml`, applied by `k3s.yml`): a CronJob in `kube-system`, every 5
   minutes, that evicts a pod whose `DoNotSchedule` spread constraint is no longer met, so the scheduler re-places it
   on the other worker. **Purpose:** apps drifted to one worker after a host restart and a rollout, and nothing moved
