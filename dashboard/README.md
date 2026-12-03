@@ -1,6 +1,6 @@
 # Homelab dashboard
 
-One page showing the homelab: the three VMs, pods, applications, pipeline runs, alerts, a network diagram and a live
+One page showing the homelab: the VMs, pods, applications, pipeline runs, alerts, a network diagram and a live
 topology. It runs on master01: **<http://192.168.0.110:8080>** (home network only).
 
 There is **no login**: anyone on your home network can see it, including pod names and application addresses. It only
@@ -16,7 +16,7 @@ reads, and holds no passwords or tokens.
 | OpenBao sealed, runner service | Prometheus (the `homelab-status` timer) |
 | Pipeline feed | GitHub's public API for `homelab` and `devops-projects`, read every 5 minutes (limit: 60 requests an hour) |
 
-The graph shows CPU, memory or disk use of the three VMs: **Live** (the last minute, a new reading every 5 seconds)
+The graph shows CPU, memory or disk use of every VM: **Live** (the last minute, a new reading every 5 seconds)
 or the last 15, 30 or 60 minutes (refreshed every 10 seconds). Points before the 5-second collection started can be
 missing from the live view.
 

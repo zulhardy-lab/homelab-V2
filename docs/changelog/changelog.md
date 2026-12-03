@@ -4,6 +4,14 @@
 
 ### Changed
 
+- Dashboard follows the cluster: VMs are no longer a fixed list of three. They are whatever Prometheus scrapes plus the
+  nodes the cluster reports, so a worker added to or removed from the inventory appears or disappears in the VM cards,
+  totals, graph, pods-per-node list, legend, network diagram (workers stack three to a column) and topology within one
+  refresh. New workers get a colour that stays with them. **Constraint:** CPU, RAM and disk need the node's
+  `node_exporter` scraped (re-run `monitoring.yml` after adding it to the inventory).
+- Dashboard clock defaults to 12-hour format (the 12H/24H switch is unchanged).
+- Dashboard remembers the open tab across a refresh (`#net`, `#topo` in the address).
+- Dashboard network diagram labels are smaller (like the legend).
 - Pods on a node that stops answering now move after **30 seconds** instead of Kubernetes' 300 (`k3s.yml` sets the
   API server's `default-not-ready-toleration-seconds` and `default-unreachable-toleration-seconds` from
   `node_failure_toleration_seconds` in `group_vars/all.yml`). **Why:** a homelab does not need to wait 5 minutes for

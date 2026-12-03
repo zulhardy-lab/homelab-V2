@@ -54,6 +54,15 @@ class StaticFiles(unittest.TestCase):
         for name in ids:
             self.assertIn(f'id="{name}"', html)
 
+    def test_clock_starts_in_12_hour_format(self):
+        self.assertRegex(read("index.html"), r'data-clock="12" aria-pressed="true"')
+        self.assertRegex(read("app.js"), r"let hour12 = true;")
+
+    def test_open_tab_survives_a_refresh(self):
+        code = read("app.js")
+        self.assertIn("location.hash", code)
+        self.assertIn("history.replaceState", code)
+
     def test_fonts_have_licences(self):
         for name in ("jetbrainsmono", "orbitron", "rajdhani"):
             self.assertIn("SIL Open Font License", read(f"fonts/OFL-{name}.txt"))

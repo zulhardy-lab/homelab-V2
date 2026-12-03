@@ -19,12 +19,11 @@ from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent / "static"
 
-# Names match Prometheus' "instance" labels, which are the Ansible inventory names.
-VMS = (
-    {"name": "master01", "ip": "192.168.0.110", "role": "control plane · runner · OpenBao"},
-    {"name": "k8s01", "ip": "192.168.0.111", "role": "UAT + PRD apps"},
-    {"name": "k8s02", "ip": "192.168.0.112", "role": "UAT + PRD apps"},
-)
+# VMs are not listed here: they are whatever Prometheus scrapes (its "instance" labels are the Ansible inventory
+# names) plus whatever nodes the cluster reports, so a worker added to or removed from the inventory shows up by itself.
+CONTROL = "master01"
+CONTROL_ROLE = "control plane · runner · OpenBao"
+WORKER_ROLE = "worker · UAT + PRD apps"
 REPOS = ("zulhardy-lab/homelab-V2", "zulhardy-lab/devops-projects")
 
 STATE_TTL = 10  # seconds one answer is reused, however many browsers ask
@@ -77,6 +76,15 @@ def by_label(samples, label):
     return {labels[label]: value for labels, value in samples if label in labels}
 
 
+def name_order(name):
+    """master01 first, then the others in natural order (k8s2 before k8s10)."""
+    return (name != CONTROL, [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", name)])
+
+
+def sorted_names(names):
+    return sorted(set(names), key=name_order)
+
+
 def vm_state(prom):
     up = by_label(prom.query('up{job="node"}'), "instance")
     total = by_label(prom.query("node_memory_MemTotal_bytes"), "instance")
@@ -85,10 +93,12 @@ def vm_state(prom):
     disk_free = by_label(prom.query('node_filesystem_avail_bytes{mountpoint="/"}'), "instance")
     busy = by_label(prom.query(CPU_BUSY.format(by=" by (instance)", window="1m")), "instance")
     cores = by_label(prom.query('count by (instance) (node_cpu_seconds_total{mode="idle"})'), "instance")
+    # A node the cluster knows about shows up even before its exporter is scraped.
+    addresses = {labels["node"]: labels.get("internal_ip", "") for labels, _ in prom.query("kube_node_info") if "node" in labels}
 
     vms = []
-    for vm in VMS:
-        name = vm["name"]
+    for name in sorted_names([*up, *addresses]):
+        vm = {"name": name, "ip": addresses.get(name, ""), "role": CONTROL_ROLE if name == CONTROL else WORKER_ROLE}
         alive = None if up.get(name) is None else up[name] == 1
         entry = {**vm, "up": alive, "cpu": None, "cores": None, "ramUsed": None, "ramTotal": None,
                  "diskUsed": None, "diskPct": None, "diskTotal": None}
@@ -108,7 +118,7 @@ def vm_state(prom):
 
 
 def graph_state(prom, name, now):
-    """CPU, memory and disk use (percent) of every VM over one of GRAPH_RANGES. A missing point is None."""
+    """CPU, memory and disk use (percent) of every VM Prometheus reads over one of GRAPH_RANGES. A missing point is None."""
     seconds, step, window = GRAPH_RANGES[name]
     end = now - now % step
     start = end - seconds
@@ -117,10 +127,10 @@ def graph_state(prom, name, now):
     for metric, expr in expressions.items():
         found = {labels.get("instance"): dict(values) for labels, values in prom.query_range(expr, start, end, step)}
         series[metric] = {}
-        for vm in VMS:
-            points = found.get(vm["name"], {})
-            series[metric][vm["name"]] = [None if points.get(t) is None else round(points[t] * 100, 1)
-                                          for t in range(start, end + 1, step)]
+        for node in sorted_names(n for n in found if n):
+            points = found[node]
+            series[metric][node] = [None if points.get(t) is None else round(points[t] * 100, 1)
+                                    for t in range(start, end + 1, step)]
     return {"range": name, "seconds": seconds, "series": series}
 
 

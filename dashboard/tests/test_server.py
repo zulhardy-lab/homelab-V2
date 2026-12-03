@@ -8,11 +8,13 @@ import urllib.request
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import server  # noqa: E402
+import fake_sources  # noqa: E402
 from fake_sources import NOW, FakeSources  # noqa: E402
 
 
@@ -31,6 +33,17 @@ class StateTests(unittest.TestCase):
         self.assertEqual(25, vms["master01"]["diskPct"])
         self.assertEqual((20.0, 4), (vms["master01"]["cpu"], vms["master01"]["cores"]))
         self.assertEqual(10.0, vms["master01"]["diskUsed"])
+
+    def test_a_new_worker_appears_by_itself_in_natural_order(self):
+        with mock.patch.dict(fake_sources.VM_FIGURES, {"k8s10": (2, 1.0, 0.1), "k8s03": (2, 1.0, 0.1)}):
+            state = build()[1]
+            self.assertEqual(["master01", "k8s01", "k8s02", "k8s03", "k8s10"], [v["name"] for v in state.get()["vms"]])
+            self.assertEqual(["master01", "k8s01", "k8s02", "k8s03", "k8s10"], list(state.graph("live")["series"]["cpu"]))
+
+    def test_a_removed_worker_disappears(self):
+        with mock.patch.dict(fake_sources.VM_FIGURES) as figures:
+            del figures["k8s02"]
+            self.assertEqual(["master01", "k8s01"], [v["name"] for v in build()[1].get()["vms"]])
 
     def test_only_running_pods_apps_first(self):
         pods = build()[1].get()["pods"]
