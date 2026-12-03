@@ -15,6 +15,7 @@ after it.
 - [How UAT and PRD are kept apart](#how-uat-and-prd-are-kept-apart)
 - [Install or update the cluster](#install-or-update-the-cluster)
 - [Check that it works](#check-that-it-works)
+- [Adding a worker node](#adding-a-worker-node)
 - [Renaming a node](#renaming-a-node)
 - [Stopping and starting k3s](#stopping-and-starting-k3s)
 - [If k3s doesn't start on master01](#if-k3s-doesnt-start-on-master01)
@@ -162,6 +163,87 @@ still starting.)
 
 ⚠️ `~/.kube/config` on master01 is a **cluster-admin** credential: whoever has it controls the whole cluster. Only your
 admin user (`k3s_admin_user` in `group_vars/all.yml`) can read it. Never copy it into the repo.
+
+## Adding a worker node
+
+The steps below add a third worker, `k8s03` at `192.168.0.113`, as the example. Use your own name and address. The
+host key, key copy and Python steps (3 and 4) were done on the homelab; the playbook run (5), monitoring and
+pipeline access (6) have not been confirmed on a new node yet.
+
+**1. Prepare the VM** the same way as k8s01 and k8s02 ([BOOTSTRAP.md](BOOTSTRAP.md)): Debian 13.8 with only "SSH server"
+and "standard system utilities", a static address, and your admin user with sudo.
+
+**2. Add it to both inventories.** They must stay in step. The node name must match the name in the inventory.
+
+In `ansible/inventory/hosts.ini`:
+
+```ini
+[runtime]
+k8s03 ansible_host=192.168.0.113 ansible_user=<your-user> k3s_node_ip=192.168.0.113
+
+[k3s_agent]
+k8s03
+```
+
+In `ansible/inventory/automation.ini` add the same two lines with `ansible_user=automation`.
+
+**3. Let master01 trust the new VM.** Ansible refuses to connect to a machine whose SSH host key it has not seen
+(`host_key_checking = True`), and it cannot type a password.
+
+🖥️ **On master01:**
+
+```bash
+ssh-keyscan -t ed25519 192.168.0.113 > /tmp/k8s03.key
+ssh-keygen -lf /tmp/k8s03.key
+```
+
+🖥️ **On k8s03's console:**
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+✅ The two `SHA256:...` fingerprints must be identical. If they differ, stop: something else is answering at that
+address. If they match, on master01:
+
+```bash
+cat /tmp/k8s03.key >> ~/.ssh/known_hosts
+ssh-copy-id <your-user>@192.168.0.113      # asks for the user's password on k8s03 once
+ssh <your-user>@192.168.0.113 hostname     # must print the name without asking for a password
+```
+
+**4. Install Python** on the new VM. Ansible runs its modules with Python, and a minimal Debian install has none
+(same as [BOOTSTRAP.md](BOOTSTRAP.md) step 5.3b):
+
+```bash
+ssh -t <your-user>@192.168.0.113 'sudo apt-get update && sudo apt-get install -y python3 python3-apt'
+cd ~/homelab-V2/ansible && ansible k8s03 -m ping
+```
+
+✅ `ping` answers `pong`.
+
+**5. Install k3s and join it.**
+
+```bash
+ansible-playbook playbooks/base.yml playbooks/k3s.yml -K
+```
+
+✅ `kubectl get nodes` shows the new node `Ready`, and the `PLAY RECAP` shows `failed=0` for every VM.
+
+**6. Finish the rest.** Run `playbooks/monitoring.yml` so the new VM has node_exporter (Prometheus finds it through
+the `homelab` group), and `playbooks/automation-access.yml` so the pipeline can manage it. Merge the inventory change
+so the pipeline's `automation.ini` has it too.
+
+**Things that do not update themselves:**
+
+- `dashboard/server.py` lists the nodes by name and address, so add the new one there.
+- `README.md` (VM table and diagram) and the expected-nodes lines in `scripts/bootstrap-automation.sh` name the
+  nodes. Update them.
+
+**Existing apps do not move to the new node.** Apps run 2 pods with `maxSkew: 1`. With three workers a spread of
+1, 1 and 0 pods is still allowed, so neither the scheduler nor the [descheduler](#keeping-pods-spread) moves a pod.
+The new node takes pods from autoscaler scale-ups, new apps and restarts. To use it for an app, raise that app's
+replicas.
 
 ## Renaming a node
 
