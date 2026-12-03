@@ -4,6 +4,13 @@
 
 ### Changed
 
+- Pods on a node that stops answering now move after **30 seconds** instead of Kubernetes' 300 (`k3s.yml` sets the
+  API server's `default-not-ready-toleration-seconds` and `default-unreachable-toleration-seconds` from
+  `node_failure_toleration_seconds` in `group_vars/all.yml`). **Why:** a homelab does not need to wait 5 minutes for
+  a failover (seen when k8s02 was shut down). **Behavior:** with node detection (about 40 s) pods are back in about
+  70 s; it is added to pods when they are created, so existing pods keep 300 s until restarted. **Constraints:**
+  restarts k3s on master01 once when applied; a short wait can move pods during a brief network outage. Documented in
+  `docs/K3S.md`, "When a node goes down".
 - App pod rule relaxed: each app needs a minimum of 2 pods, no longer "one on each node". Spreading across workers
   is optional and set in the app's manifests. Updated `AGENTS.md`, `README.md`, `docs/K3S.md` and the `k3s.yml` header.
 
