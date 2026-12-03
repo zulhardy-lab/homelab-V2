@@ -102,7 +102,8 @@ on the other worker.
   both pods at once. Two pods on one node are fixed in one run; larger imbalances take a few runs.
 - Eviction respects PodDisruptionBudgets.
 
-**Check it:** run it once by hand and read the log.
+**Check it:** the CronJob has been verified on this cluster (a clean run, and an eviction of a deliberately
+unbalanced app). To re-check, run it once by hand and read the log.
 
 🖥️ **On master01:**
 

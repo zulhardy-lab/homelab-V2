@@ -15,8 +15,8 @@
   them back (`bugfixes.md`). **Behavior:** only the `RemovePodsViolatingTopologySpreadConstraint` plugin; at most 1
   eviction per namespace per run, only if the pod fits elsewhere; `kube-system` skipped; PodDisruptionBudgets
   respected. **Constraints:** v0.37.0, image pinned by digest; RBAC trimmed from upstream (no metrics, Secrets or
-  Leases) and resource limits are **unverified** on this cluster, so check one manual run (`docs/K3S.md`, "Keeping
-  pods spread"). Apps without a spread constraint (such as `profile-page`) are not touched.
+  Leases); verified on the homelab on 2026-12-04 (clean run, and one eviction of a deliberately unbalanced
+  `dreadnought-uat` that re-placed on the other worker). Apps without a spread constraint (such as `profile-page`) are not touched.
 - Dashboard **Topology** view: home network, Traefik, applications and pods grouped by node, from kube-state-metrics
   (no new permissions). Pods, applications and nodes appear and disappear as the cluster changes, with a list of
   changes since the page was opened. `/api/state` gained `topology`.
