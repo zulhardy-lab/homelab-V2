@@ -166,13 +166,13 @@ a.app-link:hover { background: rgba(34,227,255,.12); }
   color: var(--c); border: 1px solid currentColor; background: color-mix(in srgb, var(--c) var(--fill), transparent);
   box-shadow: 0 0 26px var(--c), inset 0 0 22px rgba(255,255,255,.05); animation: glow 4s ease-in-out infinite;
 }
-.box b { font: 700 30px Orbitron, sans-serif; color: #FFF; text-shadow: 0 0 10px var(--c); }
-.box.big b { font-size: 40px; }
-.box.mini b { font-size: 24px; }
-.box.vm { justify-content: flex-end; padding-bottom: 32px; }
-.box span { font: 17px "JetBrains Mono", monospace; color: var(--c); }
-.box.mini span { font-size: 15px; }
-.more { position: absolute; color: var(--c); font: 700 16px Orbitron, sans-serif; text-shadow: 0 0 10px var(--c); }
+.box b { font: 700 20px Orbitron, sans-serif; color: #FFF; text-shadow: 0 0 10px var(--c); }
+.box.big b { font-size: 26px; }
+.box.mini b { font-size: 17px; }
+.box.vm { justify-content: flex-end; padding-bottom: 28px; }
+.box span { font: 13px "JetBrains Mono", monospace; color: var(--c); }
+.box.mini span { font-size: 12px; }
+.more { position: absolute; color: var(--c); font: 700 13px Orbitron, sans-serif; text-shadow: 0 0 10px var(--c); }
 
 .topo { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .topo > section { flex: 999 1 640px; min-width: 0; }
