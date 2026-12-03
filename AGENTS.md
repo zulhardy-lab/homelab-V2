@@ -29,7 +29,7 @@ and the onboarding mechanism that other repos (`devops-projects`,
   Actions runner, OpenBao, Ansible), `K8s01` (.111 — Node01),
   `K8s02` (.112 — Node02). No Docker on any VM. All VMs are on Debian 13.8.0
 - K8s01 and K8s02 are a cluster hosting both UAT and PRD namespaces
-- Each app should have a minimum of 2 pods, one on each node.
+- Each app should have a minimum of 2 pods.
 - OpenBao GitHub-login roles (set up by
   `scripts/bootstrap-automation.sh`; there are no Ansible roles, only
   playbooks in `ansible/playbooks/`): `platform` (accepts only

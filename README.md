@@ -182,7 +182,7 @@ The full details (who may do what, the one-time setup, troubleshooting) are in [
 | **Approvals** | GitHub Environments: `platform` here; `uat`, `prd` in devops-projects | Cloud | `platform` and `prd` jobs wait for a manual approval; `uat` doesn't |
 | **Continuous deployment** | GitHub Actions self-hosted runner 2.338.2, registered to the `zulhardy-lab` organization | master01 | One runner for both repos, inside the home network. Connects **out** to GitHub only ([`runner.yml`](ansible/playbooks/runner.yml)) |
 | **Configuration management (infrastructure as code)** | Ansible, from Debian's packages | master01 → all VMs | Installs and configures everything on the VMs, the same way every time ([`ansible/`](ansible/)) |
-| **Container orchestration** | k3s v1.37.2+k3s1 | master01 = control plane, k8s01 / k8s02 = workers | Runs the app pods and restarts failed ones; keeps UAT and PRD apart by namespace and spreads each app's 2+ pods over both workers ([K3S.md](docs/K3S.md)) |
+| **Container orchestration** | k3s v1.37.2+k3s1 | master01 = control plane, k8s01 / k8s02 = workers | Runs the app pods and restarts failed ones; keeps UAT and PRD apart by namespace and runs at least 2 pods per app, and apps can spread them over the workers ([K3S.md](docs/K3S.md)) |
 | **Web traffic in** | Traefik + Klipper-lb (come with k3s) | All VMs, ports 80/443 | Receives web requests and sends each to the right app by its address |
 | **Load balancing** | Kubernetes Service | Cluster | Spreads requests across all of an app's ready pods |
 | **Autoscaling** | metrics-server (comes with k3s) + HorizontalPodAutoscaler | Cluster | Measures pod CPU and adds or removes pods to stay near a target |

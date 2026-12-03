@@ -61,8 +61,8 @@ node. Four layers, each one backing up the others:
 **2. Separate credentials.** The UAT deploy account can only change `<app>-uat`, the PRD one only `<app>-prd`, and
 OpenBao only gives PRD credentials to approved jobs ([AUTOMATION.md](AUTOMATION.md)).
 
-**3. Two pods per app, one on each worker.** Every app runs at least 2 pods, one on k8s01 and one on k8s02, so
-losing a worker doesn't take an app down. Spreading is set in the app's own manifests (in devops-projects), for
+**3. At least two pods per app.** Every app runs at least 2 pods. Where they land is up to the app's own manifests
+(in devops-projects). To survive losing a worker, an app can ask for its pods to be spread across nodes, for
 example:
 
 ```yaml
