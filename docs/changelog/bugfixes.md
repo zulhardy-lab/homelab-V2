@@ -22,6 +22,25 @@ it to "Fixed Issues" with its problem, root cause, fix and regression risk.
 
 ## Fixed Issues
 
+#### Pods not evenly spread across k8s01 / k8s02 (2026-12-04)
+
+- **Problem:** `hpa-demo` (UAT and PRD) ran both pods on k8s02 although its manifest had a `DoNotSchedule` spread
+  constraint. After `kubectl rollout restart` the opposite happened: both pods on k8s01 (k8s01 7 pods, k8s02 2).
+  Redeploying the same manifest changed nothing.
+- **Root cause:** (1) Kubernetes checks a spread constraint only when a pod is placed and never moves a running
+  pod, so a reboot (the host was shut down and started) or an HPA scale-in leaves pods wherever they ended up.
+  (2) The constraint's `labelSelector` was only `app: <name>`, so during a rolling update the old pods were counted
+  with the new ones, and the new pods all landed on the other node. (3) A redeploy with an unchanged pod template has
+  the same template hash, so no rollout happens. The exact trigger of the first imbalance is **not confirmed**: the
+  node's Ready time (14:40Z) is earlier than the surviving pods' creation, and the events had expired.
+- **Fix:** `matchLabelKeys: [pod-template-hash]` added to the constraint in `devops-projects`
+  (`apps/hpa-demo`, `apps/dreadnought`), which changes the pod template, so the next deploy rolls the pods; and the
+  descheduler (`ansible/files/k8s/descheduler.yaml`) to correct drift after reboots and scale-in.
+- **Regression risk:** The descheduler evicts running pods: an app with a single replica and a spread constraint
+  could be evicted (limited by 1 per namespace per run and `nodeFit`, but it can still restart a pod). Apps without a
+  constraint are untouched. New apps that copy the old constraint (without `matchLabelKeys`) will show the rollout
+  problem again; the descheduler repairs it within about 5 minutes.
+
 ### Accepted Risks
 
 These audit findings are **not fixed**. They are listed here because a decision was made about them for a

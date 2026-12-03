@@ -10,6 +10,7 @@ after it.
 ## Contents
 
 - [Words you'll see](#words-youll-see)
+- [Keeping pods spread](#keeping-pods-spread)
 - [The cluster at a glance](#the-cluster-at-a-glance)
 - [How UAT and PRD are kept apart](#how-uat-and-prd-are-kept-apart)
 - [Install or update the cluster](#install-or-update-the-cluster)
@@ -73,12 +74,47 @@ topologySpreadConstraints:
     labelSelector: { matchLabels: { app: <app> } }
 ```
 
+Two details matter for spreading to work:
+
+- Add `matchLabelKeys: [pod-template-hash]` to the constraint (and keep `nodeTaintsPolicy: Honor`). Without it, a
+  rolling update counts the old pods too, and the new pods can end up all on one node once the old ones are gone.
+- Kubernetes checks the constraint only when a pod is *placed*. After a node reboot, an autoscaler scale-in or a
+  rollout, nothing moves a running pod. The **descheduler** does that: see
+  [Keeping pods spread](#keeping-pods-spread).
+
 **4. Separate addresses.** Traefik answers on both workers (192.168.0.112 and 192.168.0.111). Each environment gets
 its own host name, set by the app's Ingress in devops-projects. ([nip.io](https://nip.io) turns a name into the IP
 address inside it, so no DNS setup is needed.)
 
 master01 carries a `node-role.kubernetes.io/control-plane:NoSchedule` taint (set in `k3s.yml`), so no app pods land
 on it. System pods that tolerate the taint (such as CoreDNS or Traefik) may still run there.
+
+## Keeping pods spread
+
+The descheduler ([`descheduler.yaml`](../ansible/files/k8s/descheduler.yaml), installed by `k3s.yml`) is a CronJob in
+`kube-system` that runs every 5 minutes. It looks for pods whose `DoNotSchedule` spread constraint is no longer met
+(for example both replicas on k8s02 after k8s01 was rebooted) and evicts one; the scheduler then places the new pod
+on the other worker.
+
+- It only touches pods that **have** a spread constraint, so apps without one (such as `profile-page`) and system
+  pods are left alone. `kube-system` is skipped.
+- It evicts **at most 1 pod per namespace per run**, and only if the pod fits on another node, so an app never loses
+  both pods at once. Two pods on one node are fixed in one run; larger imbalances take a few runs.
+- Eviction respects PodDisruptionBudgets.
+
+**Check it:** run it once by hand and read the log.
+
+🖥️ **On master01:**
+
+```bash
+kubectl -n kube-system create job descheduler-test --from=cronjob/descheduler
+kubectl -n kube-system logs job/descheduler-test
+kubectl -n kube-system delete job descheduler-test
+kubectl get pods -A -o wide | grep -E 'hpa-demo|dreadnought'
+```
+
+**If a pod is not moved:** the log says why (for example "pod does not fit on any other node"). A pod with no
+spread constraint, or a constraint that is already met, is never moved.
 
 ## Install or update the cluster
 

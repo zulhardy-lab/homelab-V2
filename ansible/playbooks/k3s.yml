@@ -3,6 +3,7 @@
 # k8s01 / k8s02 = agents (workers: UAT and PRD apps both run on both nodes, separated by namespace).
 # Node names are pinned to the inventory names. Every app runs at least 2 pods; spreading them across workers is
 # optional and the app's job (podAntiAffinity / topologySpreadConstraints in its manifests, see docs/K3S.md).
+# The descheduler (files/k8s/descheduler.yaml) moves pods back into balance after a reboot or scale-in.
 # Downloads the pinned k3s binary straight from the GitHub release and verifies its checksum.
 # Does NOT use the get.k3s.io install script (unpinned remote script).
 
@@ -239,3 +240,29 @@
       when:
         - not ansible_check_mode
         - k3s_all_nodes.stdout.split() | difference(groups['k3s_cluster']) | length > 0
+
+- name: Install the descheduler (re-balances pods that break their spread constraint)
+  hosts: k3s_server
+  become: true
+  tasks:
+    - name: Create the homelab manifest directory
+      ansible.builtin.file:
+        path: /etc/homelab
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy the descheduler manifest
+      ansible.builtin.copy:
+        src: "{{ playbook_dir | dirname }}/files/k8s/descheduler.yaml"
+        dest: /etc/homelab/descheduler.yaml
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Apply the descheduler
+      ansible.builtin.command: k3s kubectl apply -f /etc/homelab/descheduler.yaml
+      register: descheduler_apply
+      changed_when: "descheduler_apply.stdout is search(' (created|configured)')"
+      when: not ansible_check_mode
