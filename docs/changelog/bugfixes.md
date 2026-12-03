@@ -22,6 +22,20 @@ it to "Fixed Issues" with its problem, root cause, fix and regression risk.
 
 ## Fixed Issues
 
+#### Monitoring went down when one worker was shut down (2026-12-04)
+
+- **Problem:** after k8s01 was shut down, the dashboard showed "No cluster data: showing the last readings". Node
+  graphs for the other VMs kept working.
+- **Root cause:** kube-state-metrics (pods, deployments, autoscalers, nodes) ran as a single replica, on k8s01. The
+  topology view and cluster figures come only from it, so losing that worker stopped them until the pod was
+  recreated. Inferred from the dashboard message and the pod's location; not checked on the cluster while k8s01 was
+  down.
+- **Fix:** 2 replicas spread one per worker (`ansible/files/k8s/kube-state-metrics.yaml`).
+- **Regression risk:** the replicas are not sharded, so every metric exists twice if something scrapes the pods
+  directly; Prometheus scrapes the single Service address, so each scrape gets one replica's copy. Counters read from
+  two replicas can differ slightly between scrapes. If both workers are down there is still no cluster data. If a
+  third worker is added, the pods stay one per worker on two of the three.
+
 #### Pods not evenly spread across k8s01 / k8s02 (2026-12-04)
 
 - **Problem:** `hpa-demo` (UAT and PRD) ran both pods on k8s02 although its manifest had a `DoNotSchedule` spread
