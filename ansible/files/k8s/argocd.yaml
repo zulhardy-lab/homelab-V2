@@ -8,6 +8,8 @@
 #   - Images pinned by digest (tag kept for reading): argocd v3.6.4 and redis 8.10.1-alpine.
 #   - argocd-server and argocd-repo-server: 2 replicas, spread over the two workers (topologySpreadConstraints).
 #     Controller and Redis stay at 1.
+#   - Pod-level securityContext (runAsNonRoot, seccompProfile RuntimeDefault) on the workloads that had none, like
+#     argocd-redis already has. Every container already sets both, so nothing changes at run time; it clears Trivy KSV-0118.
 #   - Memory requests/limits added to the main container of each workload (upstream sets none); no CPU limits.
 #   - argocd-cm: application.resourceTrackingMethod: annotation (the default label, app.kubernetes.io/instance,
 #     can collide with labels the managed manifests already use).
@@ -35123,6 +35125,10 @@ spec:
           name: argocd-cmd-params-cm
           optional: true
         name: argocd-cmd-params-cm
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -35667,6 +35673,10 @@ spec:
         labelSelector:
           matchLabels:
             app.kubernetes.io/name: argocd-repo-server
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
   replicas: 2
 ---
 apiVersion: apps/v1
@@ -36216,6 +36226,10 @@ spec:
         labelSelector:
           matchLabels:
             app.kubernetes.io/name: argocd-server
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
   replicas: 2
 ---
 apiVersion: apps/v1
@@ -36711,6 +36725,10 @@ spec:
           name: argocd-cmd-params-cm
           optional: true
         name: argocd-cmd-params-cm
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
